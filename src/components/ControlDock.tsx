@@ -142,7 +142,7 @@ export const ControlDock: React.FC<ControlDockProps> = ({
   }, [isEditingTitle]);
 
   const commitTitleEdit = () => {
-    const trimmed = titleDraft.trim() || 'StageWire 3D';
+    const trimmed = titleDraft.trim() || 'Stage Wire Design 3D';
     onUpdateStageName(trimmed);
     setTitleDraft(trimmed);
     setIsEditingTitle(false);
@@ -494,10 +494,10 @@ export const ControlDock: React.FC<ControlDockProps> = ({
                     value={stageName}
                     onChange={(e) => onUpdateStageName(e.target.value)}
                     onBlur={(e) => {
-                      const clean = e.target.value.trim() || 'StageWire 3D';
+                      const clean = e.target.value.trim() || 'Stage Wire Design 3D';
                       if (clean !== stageName) onUpdateStageName(clean);
                     }}
-                    placeholder="StageWire 3D"
+                    placeholder="Stage Wire Design 3D"
                     maxLength={48}
                     className="select-text w-full rounded-md border border-slate-700/80 bg-[#0c1016] px-2.5 py-1.5 text-xs font-medium text-slate-100 outline-none focus:border-sky-400"
                   />

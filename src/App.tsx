@@ -19,101 +19,42 @@ import {
   LINE_COLORS,
 } from './utils/imperial';
 
-const STORAGE_KEY = 'stagewire3d_document_v4';
-const LEGACY_STORAGE_KEY_V3 = 'stagewire3d_document_v3';
-const DEFAULT_STAGE_NAME = 'StageWire 3D';
+const STORAGE_KEY = 'stagewire3d_document_v5';
+const DEFAULT_STAGE_NAME = 'Stage Wire Design 3D';
 
 const DEFAULT_DIMENSIONS: StageDimensions = {
   main: {
-    widthFt: 26,
-    backWidthFt: 20,
-    frontWidthFt: 16,
-    depthFt: 12,
-    sideDepthFt: 2.5,
-    backChamferFt: 2.5,
+    widthFt: 33,
+    backWidthFt: 24.291666666666668,
+    frontWidthFt: 24.395833333333332,
+    depthFt: 12.895833333333334,
+    sideDepthFt: 3.295833333333334,
+    backChamferFt: 4.5,
     heightFt: 3,
   },
   riser: {
     enabled: true,
-    widthFt: 24.5,
-    backWidthFt: 19.5,
-    frontWidthFt: 15,
+    widthFt: 28.5,
+    backWidthFt: 24.041666666666668,
+    frontWidthFt: 18.11205808080808,
     depthFt: 6.5,
-    sideDepthFt: 0.4,
-    backChamferFt: 2.2,
+    sideDepthFt: 0.10416666666666667,
+    backChamferFt: 2.2708333333333335,
     heightFt: 1.5,
     backOffsetFt: 0,
   },
 };
 
 function createSampleWires(): WireRun[] {
-  const p1: Vec3Tuple[] = [
-    [13, 0, -3.5],
-    [13, 3, -3.5],
-    [13, 3, -1],
-    [8, 3, 6],
-  ];
-  const p2: Vec3Tuple[] = [
-    [0, 4.5, -2.5],
-    [0, 4.5, 0.5],
-    [0, 3, 0.5],
-    [-13, 3, -1],
-  ];
-  return [
-    {
-      id: 'wire-sample-1',
-      name: 'Stage Left Power',
-      color: LINE_COLORS[1].hex, // Amber
-      points: p1,
-      totalFeet: calculatePolylineFeet(p1),
-      visible: true,
-    },
-    {
-      id: 'wire-sample-2',
-      name: 'Riser Audio Snake',
-      color: LINE_COLORS[2].hex, // Cyan
-      points: p2,
-      totalFeet: calculatePolylineFeet(p2),
-      visible: true,
-    },
-  ];
+  return [];
 }
 
 function createSampleMeasures(): DimensionLine[] {
-  const start: Vec3Tuple = [0, 3, 0.5];
-  const end: Vec3Tuple = [0, 3, 6];
-  return [
-    {
-      id: 'dim-sample-1',
-      label: 'Downstage Clear',
-      color: LINE_COLORS[3].hex, // Emerald
-      start,
-      end,
-      distanceFeet: calculateDistanceFeet(start, end),
-      visible: true,
-    },
-  ];
+  return [];
 }
 
 function createSampleMarkers(): StageMarker[] {
-  return [
-    {
-      id: 'marker-sample-1',
-      label: 'Lead Vocal',
-      color: LINE_COLORS[5].hex, // Violet
-      center: [0, 3, 4],
-      radiusFt: 1.5,
-      visible: true,
-    },
-    {
-      id: 'marker-sample-2',
-      label: 'Drum Kit',
-      color: LINE_COLORS[0].hex, // Signal Red
-      center: [0, 4.5, -2.5],
-      radiusFt: 2,
-      visible: true,
-    },
-  ];
+  return [];
 }
 
 function normalizeStageDimensions(dims: StageDimensions): StageDimensions {
@@ -148,42 +89,6 @@ function loadSavedDocument(): StagePlannerDocument {
           wires: Array.isArray(parsed.wires) ? parsed.wires : [],
           measures: Array.isArray(parsed.measures) ? parsed.measures : [],
           markers: Array.isArray(parsed.markers) ? parsed.markers : [],
-        };
-      }
-    }
-
-    // Migrate custom name/items from v3 storage while adopting the new default octagonal stage shape
-    const legacyRaw = localStorage.getItem(LEGACY_STORAGE_KEY_V3);
-    if (legacyRaw) {
-      const legacy = JSON.parse(legacyRaw) as StagePlannerDocument;
-      if (legacy && legacy.dimensions?.main && legacy.dimensions?.riser) {
-        const hasCustomWires =
-          Array.isArray(legacy.wires) &&
-          legacy.wires.some((w) => !w.id.startsWith('wire-sample-'));
-        const hasCustomMeasures =
-          Array.isArray(legacy.measures) &&
-          legacy.measures.some((m) => !m.id.startsWith('dim-sample-'));
-        const hasCustomMarkers =
-          Array.isArray(legacy.markers) &&
-          legacy.markers.some((mk) => !mk.id.startsWith('marker-sample-'));
-        const hasCustomItems = hasCustomWires || hasCustomMeasures || hasCustomMarkers;
-
-        return {
-          version: 3,
-          stageName:
-            typeof legacy.stageName === 'string' && legacy.stageName.trim()
-              ? legacy.stageName.trim()
-              : DEFAULT_STAGE_NAME,
-          dimensions: DEFAULT_DIMENSIONS,
-          wires: hasCustomItems && Array.isArray(legacy.wires) ? legacy.wires : createSampleWires(),
-          measures:
-            hasCustomItems && Array.isArray(legacy.measures)
-              ? legacy.measures
-              : createSampleMeasures(),
-          markers:
-            hasCustomItems && Array.isArray(legacy.markers)
-              ? legacy.markers
-              : createSampleMarkers(),
         };
       }
     }

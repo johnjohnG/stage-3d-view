@@ -1,0 +1,29 @@
+{
+  "version": 3,
+  "stageName": "Stage Wire Design 3D",
+  "dimensions": {
+    "main": {
+      "widthFt": 33,
+      "backWidthFt": 24.291666666666668,
+      "frontWidthFt": 24.395833333333332,
+      "depthFt": 12.895833333333334,
+      "sideDepthFt": 3.295833333333334,
+      "backChamferFt": 4.5,
+      "heightFt": 3
+    },
+    "riser": {
+      "enabled": true,
+      "widthFt": 28.5,
+      "backWidthFt": 24.041666666666668,
+      "frontWidthFt": 18.11205808080808,
+      "depthFt": 6.5,
+      "sideDepthFt": 0.10416666666666667,
+      "backChamferFt": 2.2708333333333335,
+      "heightFt": 1.5,
+      "backOffsetFt": 0
+    }
+  },
+  "wires": [],
+  "measures": [],
+  "markers": []
+}
