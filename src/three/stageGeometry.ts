@@ -144,7 +144,8 @@ export function getRiserCenterZ(dims: StageDimensions): number {
 }
 
 /**
- * Computes the 6-sided chamfered polygon (x, z) footprint for any stage tier.
+ * Computes the 6-sided or 8-sided chamfered polygon (x, z) footprint for any stage tier.
+ * When backChamferFt > 0 and backWidthFt < widthFt, creates an 8-sided octagon matching the stage drawing.
  */
 export function getChamferedPolygonXZ(
   widthFt: number,
@@ -152,23 +153,48 @@ export function getChamferedPolygonXZ(
   depthFt: number,
   sideDepthFt: number,
   centerZ: number,
+  backWidthFt?: number,
+  backChamferFt?: number,
 ): Array<[number, number]> {
-  const halfBackW = widthFt / 2;
+  const halfMaxW = widthFt / 2;
+  const safeBackW = Math.min(backWidthFt ?? widthFt, widthFt);
+  const halfBackW = Math.max(0.5, safeBackW / 2);
   const safeFrontW = Math.min(frontWidthFt, widthFt);
   const halfFrontW = Math.max(0.5, safeFrontW / 2);
+
   const halfD = depthFt / 2;
   const zBack = centerZ - halfD;
   const zFront = centerZ + halfD;
-  const safeSideD = Math.min(Math.max(0.1, sideDepthFt), depthFt - 0.1);
-  const zChamfer = zBack + safeSideD;
+
+  const rawBackChamfer = Math.max(0, backChamferFt ?? 0);
+  const hasBackChamfer = rawBackChamfer > 0.02 && halfBackW < halfMaxW - 0.02;
+  const safeBackChamfer = hasBackChamfer ? Math.min(rawBackChamfer, depthFt - 0.2) : 0;
+  const zBackChamfer = zBack + safeBackChamfer;
+
+  const maxSideD = Math.max(0.05, depthFt - safeBackChamfer - 0.05);
+  const safeSideD = Math.min(Math.max(0.05, sideDepthFt), maxSideD);
+  const zFrontChamfer = zBackChamfer + safeSideD;
+
+  if (hasBackChamfer) {
+    return [
+      [-halfBackW, zBack],
+      [halfBackW, zBack],
+      [halfMaxW, zBackChamfer],
+      [halfMaxW, zFrontChamfer],
+      [halfFrontW, zFront],
+      [-halfFrontW, zFront],
+      [-halfMaxW, zFrontChamfer],
+      [-halfMaxW, zBackChamfer],
+    ];
+  }
 
   return [
-    [-halfBackW, zBack],
-    [halfBackW, zBack],
-    [halfBackW, zChamfer],
+    [-halfMaxW, zBack],
+    [halfMaxW, zBack],
+    [halfMaxW, zFrontChamfer],
     [halfFrontW, zFront],
     [-halfFrontW, zFront],
-    [-halfBackW, zChamfer],
+    [-halfMaxW, zFrontChamfer],
   ];
 }
 
@@ -179,6 +205,8 @@ export function getMainStagePolygonXZ(dims: StageDimensions): Array<[number, num
     dims.main.depthFt,
     dims.main.sideDepthFt,
     0,
+    dims.main.backWidthFt,
+    dims.main.backChamferFt,
   );
 }
 
@@ -189,6 +217,8 @@ export function getRiserPolygonXZ(dims: StageDimensions): Array<[number, number]
     dims.riser.depthFt,
     dims.riser.sideDepthFt,
     getRiserCenterZ(dims),
+    dims.riser.backWidthFt,
+    dims.riser.backChamferFt,
   );
 }
 
@@ -296,20 +326,27 @@ export function extractStageSnapData(dims: StageDimensions): StageSnapData {
  * Builds the built-in stage dimension descriptors for 3D CAD callouts.
  */
 export function buildStageDimensionDescriptors(dims: StageDimensions): BuiltInStageDimension[] {
-  const halfBackW = dims.main.widthFt / 2;
+  const halfMaxW = dims.main.widthFt / 2;
+  const safeBackW = Math.min(dims.main.backWidthFt ?? dims.main.widthFt, dims.main.widthFt);
+  const halfBackW = Math.max(0.5, safeBackW / 2);
   const safeFrontW = Math.min(dims.main.frontWidthFt, dims.main.widthFt);
   const halfFrontW = Math.max(0.5, safeFrontW / 2);
   const halfD = dims.main.depthFt / 2;
   const mh = dims.main.heightFt;
-  const safeSideD = Math.min(Math.max(0.1, dims.main.sideDepthFt), dims.main.depthFt - 0.1);
-  const zChamfer = -halfD + safeSideD;
+  const rawBackChamfer = Math.max(0, dims.main.backChamferFt ?? 0);
+  const hasBackChamfer = rawBackChamfer > 0.02 && halfBackW < halfMaxW - 0.02;
+  const safeBackChamfer = hasBackChamfer ? Math.min(rawBackChamfer, dims.main.depthFt - 0.2) : 0;
+  const zBackChamfer = -halfD + safeBackChamfer;
+  const maxSideD = Math.max(0.05, dims.main.depthFt - safeBackChamfer - 0.05);
+  const safeSideD = Math.min(Math.max(0.05, dims.main.sideDepthFt), maxSideD);
+  const zFrontChamfer = zBackChamfer + safeSideD;
 
   const offsetMain = 1.45;
 
   const list: BuiltInStageDimension[] = [
     {
       id: 'stage-main-back-width',
-      label: `Back W: ${formatFeetInches(dims.main.widthFt)}`,
+      label: `Back W: ${formatFeetInches(safeBackW)}`,
       start: [-halfBackW, 0.04, -halfD - offsetMain],
       end: [halfBackW, 0.04, -halfD - offsetMain],
       mid: [0, 0.04, -halfD - offsetMain],
@@ -326,17 +363,17 @@ export function buildStageDimensionDescriptors(dims: StageDimensions): BuiltInSt
     {
       id: 'stage-main-depth',
       label: `Total D: ${formatFeetInches(dims.main.depthFt)}`,
-      start: [halfBackW + offsetMain, 0.04, -halfD],
-      end: [halfBackW + offsetMain, 0.04, halfD],
-      mid: [halfBackW + offsetMain, 0.04, 0],
+      start: [halfMaxW + offsetMain, 0.04, -halfD],
+      end: [halfMaxW + offsetMain, 0.04, halfD],
+      mid: [halfMaxW + offsetMain, 0.04, 0],
       tickDir: [-0.35, 0, 0],
     },
     {
       id: 'stage-main-side-depth',
       label: `Side D: ${formatFeetInches(safeSideD)}`,
-      start: [-halfBackW - offsetMain, 0.04, -halfD],
-      end: [-halfBackW - offsetMain, 0.04, zChamfer],
-      mid: [-halfBackW - offsetMain, 0.04, (-halfD + zChamfer) / 2],
+      start: [-halfMaxW - offsetMain, 0.04, zBackChamfer],
+      end: [-halfMaxW - offsetMain, 0.04, zFrontChamfer],
+      mid: [-halfMaxW - offsetMain, 0.04, (zBackChamfer + zFrontChamfer) / 2],
       tickDir: [0.35, 0, 0],
     },
     {
@@ -349,8 +386,21 @@ export function buildStageDimensionDescriptors(dims: StageDimensions): BuiltInSt
     },
   ];
 
+  if (hasBackChamfer) {
+    list.push({
+      id: 'stage-main-max-width',
+      label: `Max W: ${formatFeetInches(dims.main.widthFt)}`,
+      start: [-halfMaxW, 0.04, zBackChamfer],
+      end: [halfMaxW, 0.04, zBackChamfer],
+      mid: [0, mh + 0.08, zBackChamfer],
+      tickDir: [0, 0, 0.25],
+    });
+  }
+
   if (dims.riser.enabled) {
-    const rw = dims.riser.widthFt / 2;
+    const rSafeBackW = Math.min(dims.riser.backWidthFt ?? dims.riser.widthFt, dims.riser.widthFt);
+    const rHalfBackW = Math.max(0.5, rSafeBackW / 2);
+    const rHalfMaxW = dims.riser.widthFt / 2;
     const rSafeFrontW = Math.min(dims.riser.frontWidthFt, dims.riser.widthFt);
     const rHalfFrontW = Math.max(0.5, rSafeFrontW / 2);
     const rd = dims.riser.depthFt / 2;
@@ -363,9 +413,9 @@ export function buildStageDimensionDescriptors(dims: StageDimensions): BuiltInSt
     list.push(
       {
         id: 'stage-riser-back-width',
-        label: `Riser Back W: ${formatFeetInches(dims.riser.widthFt)}`,
-        start: [-rw, rh + 0.03, rMinZ - offsetRiser],
-        end: [rw, rh + 0.03, rMinZ - offsetRiser],
+        label: `Riser Back W: ${formatFeetInches(rSafeBackW)}`,
+        start: [-rHalfBackW, rh + 0.03, rMinZ - offsetRiser],
+        end: [rHalfBackW, rh + 0.03, rMinZ - offsetRiser],
         mid: [0, rh + 0.03, rMinZ - offsetRiser],
         tickDir: [0, 0, 0.3],
       },
@@ -380,9 +430,9 @@ export function buildStageDimensionDescriptors(dims: StageDimensions): BuiltInSt
       {
         id: 'stage-riser-depth',
         label: `Riser D: ${formatFeetInches(dims.riser.depthFt)}`,
-        start: [rw + offsetRiser, rh + 0.03, rMinZ],
-        end: [rw + offsetRiser, rh + 0.03, rMaxZ],
-        mid: [rw + offsetRiser, rh + 0.03, rCenterZ],
+        start: [rHalfMaxW + offsetRiser, rh + 0.03, rMinZ],
+        end: [rHalfMaxW + offsetRiser, rh + 0.03, rMaxZ],
+        mid: [rHalfMaxW + offsetRiser, rh + 0.03, rCenterZ],
         tickDir: [-0.3, 0, 0],
       },
       {
@@ -399,9 +449,9 @@ export function buildStageDimensionDescriptors(dims: StageDimensions): BuiltInSt
       list.push({
         id: 'stage-riser-offset',
         label: `Setback: ${formatFeetInches(dims.riser.backOffsetFt)}`,
-        start: [-rw, mh + 0.03, -halfD],
-        end: [-rw, mh + 0.03, rMinZ],
-        mid: [-rw, mh + 0.03, (-halfD + rMinZ) / 2],
+        start: [-rHalfMaxW, mh + 0.03, -halfD],
+        end: [-rHalfMaxW, mh + 0.03, rMinZ],
+        mid: [-rHalfMaxW, mh + 0.03, (-halfD + rMinZ) / 2],
         tickDir: [-0.3, 0, 0],
       });
     }
@@ -597,9 +647,11 @@ export function buildTwoTierStage(
           legPoints.push([legPoly[0][0] * 0.5, legPoly[0][1]], [legPoly[1][0] * 0.5, legPoly[1][1]]);
         }
       }
-      const frontSpan = Math.abs(legPoly[3][0] - legPoly[4][0]);
+      const frontIdxA = legPoly.length - 3;
+      const frontIdxB = legPoly.length - 2;
+      const frontSpan = Math.abs(legPoly[frontIdxA][0] - legPoly[frontIdxB][0]);
       if (frontSpan > 11) {
-        legPoints.push([0, legPoly[3][1]]);
+        legPoints.push([0, legPoly[frontIdxA][1]]);
       }
 
       for (const [lx, lz] of legPoints) {

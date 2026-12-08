@@ -514,7 +514,7 @@ export const ControlDock: React.FC<ControlDockProps> = ({
 
                   <div className="grid grid-cols-2 gap-3">
                     <ImperialInput
-                      label="Back Width"
+                      label="Max Width"
                       valueFeet={dimensions.main.widthFt}
                       minFeet={4}
                       maxFeet={80}
@@ -524,7 +524,23 @@ export const ControlDock: React.FC<ControlDockProps> = ({
                           main: {
                             ...dimensions.main,
                             widthFt,
+                            backWidthFt: Math.min(dimensions.main.backWidthFt ?? widthFt, widthFt),
                             frontWidthFt: Math.min(dimensions.main.frontWidthFt, widthFt),
+                          },
+                        })
+                      }
+                    />
+                    <ImperialInput
+                      label="Back Width"
+                      valueFeet={dimensions.main.backWidthFt ?? dimensions.main.widthFt}
+                      minFeet={2}
+                      maxFeet={dimensions.main.widthFt}
+                      onChange={(backWidthFt) =>
+                        onUpdateDimensions({
+                          ...dimensions,
+                          main: {
+                            ...dimensions.main,
+                            backWidthFt: Math.min(backWidthFt, dimensions.main.widthFt),
                           },
                         })
                       }
@@ -549,28 +565,69 @@ export const ControlDock: React.FC<ControlDockProps> = ({
                       valueFeet={dimensions.main.depthFt}
                       minFeet={4}
                       maxFeet={60}
-                      onChange={(depthFt) =>
+                      onChange={(depthFt) => {
+                        const nextBackChamfer = Math.min(
+                          dimensions.main.backChamferFt ?? 0,
+                          Math.max(0, depthFt - 0.5),
+                        );
+                        const nextSideDepth = Math.min(
+                          dimensions.main.sideDepthFt,
+                          Math.max(0.1, depthFt - nextBackChamfer - 0.1),
+                        );
                         onUpdateDimensions({
                           ...dimensions,
                           main: {
                             ...dimensions.main,
                             depthFt,
-                            sideDepthFt: Math.min(dimensions.main.sideDepthFt, depthFt - 0.5),
+                            backChamferFt: nextBackChamfer,
+                            sideDepthFt: nextSideDepth,
                           },
-                        })
-                      }
+                        });
+                      }}
+                    />
+                    <ImperialInput
+                      label="Back Chamfer"
+                      valueFeet={dimensions.main.backChamferFt ?? 0}
+                      minFeet={0}
+                      maxFeet={Math.max(0, dimensions.main.depthFt - 0.5)}
+                      onChange={(backChamferFt) => {
+                        const clampedChamfer = Math.min(
+                          backChamferFt,
+                          Math.max(0, dimensions.main.depthFt - 0.5),
+                        );
+                        onUpdateDimensions({
+                          ...dimensions,
+                          main: {
+                            ...dimensions.main,
+                            backChamferFt: clampedChamfer,
+                            sideDepthFt: Math.min(
+                              dimensions.main.sideDepthFt,
+                              Math.max(0.1, dimensions.main.depthFt - clampedChamfer - 0.1),
+                            ),
+                          },
+                        });
+                      }}
                     />
                     <ImperialInput
                       label="Straight Side"
                       valueFeet={dimensions.main.sideDepthFt}
-                      minFeet={0.5}
-                      maxFeet={Math.max(1, dimensions.main.depthFt - 0.5)}
+                      minFeet={0.1}
+                      maxFeet={Math.max(
+                        0.2,
+                        dimensions.main.depthFt - (dimensions.main.backChamferFt ?? 0) - 0.1,
+                      )}
                       onChange={(sideDepthFt) =>
                         onUpdateDimensions({
                           ...dimensions,
                           main: {
                             ...dimensions.main,
-                            sideDepthFt: Math.min(sideDepthFt, dimensions.main.depthFt - 0.25),
+                            sideDepthFt: Math.min(
+                              sideDepthFt,
+                              Math.max(
+                                0.1,
+                                dimensions.main.depthFt - (dimensions.main.backChamferFt ?? 0) - 0.1,
+                              ),
+                            ),
                           },
                         })
                       }
@@ -598,7 +655,9 @@ export const ControlDock: React.FC<ControlDockProps> = ({
                             ...dimensions,
                             main: {
                               ...dimensions.main,
+                              backWidthFt: dimensions.main.widthFt,
                               frontWidthFt: dimensions.main.widthFt,
+                              backChamferFt: 0,
                               sideDepthFt: dimensions.main.depthFt - 0.1,
                             },
                           })
@@ -613,7 +672,7 @@ export const ControlDock: React.FC<ControlDockProps> = ({
 
                 <hr className="border-slate-800" />
 
-                {/* Upper Riser (Matching Chamfered Shape) */}
+                {/* Upper Riser (Matching Octagonal / Chamfered Shape) */}
                 <section className="flex flex-col gap-3">
                   <div className="flex items-center justify-between">
                     <h2 className="text-xs font-semibold text-slate-200">Upper Riser</h2>
@@ -639,7 +698,7 @@ export const ControlDock: React.FC<ControlDockProps> = ({
                     <>
                       <div className="grid grid-cols-2 gap-3">
                         <ImperialInput
-                          label="Back Width"
+                          label="Max Width"
                           valueFeet={dimensions.riser.widthFt}
                           minFeet={2}
                           maxFeet={60}
@@ -649,7 +708,23 @@ export const ControlDock: React.FC<ControlDockProps> = ({
                               riser: {
                                 ...dimensions.riser,
                                 widthFt,
+                                backWidthFt: Math.min(dimensions.riser.backWidthFt ?? widthFt, widthFt),
                                 frontWidthFt: Math.min(dimensions.riser.frontWidthFt, widthFt),
+                              },
+                            })
+                          }
+                        />
+                        <ImperialInput
+                          label="Back Width"
+                          valueFeet={dimensions.riser.backWidthFt ?? dimensions.riser.widthFt}
+                          minFeet={1}
+                          maxFeet={dimensions.riser.widthFt}
+                          onChange={(backWidthFt) =>
+                            onUpdateDimensions({
+                              ...dimensions,
+                              riser: {
+                                ...dimensions.riser,
+                                backWidthFt: Math.min(backWidthFt, dimensions.riser.widthFt),
                               },
                             })
                           }
@@ -674,28 +749,68 @@ export const ControlDock: React.FC<ControlDockProps> = ({
                           valueFeet={dimensions.riser.depthFt}
                           minFeet={2}
                           maxFeet={40}
-                          onChange={(depthFt) =>
+                          onChange={(depthFt) => {
+                            const nextBackChamfer = Math.min(
+                              dimensions.riser.backChamferFt ?? 0,
+                              Math.max(0, depthFt - 0.3),
+                            );
                             onUpdateDimensions({
                               ...dimensions,
                               riser: {
                                 ...dimensions.riser,
                                 depthFt,
-                                sideDepthFt: Math.min(dimensions.riser.sideDepthFt, depthFt - 0.25),
+                                backChamferFt: nextBackChamfer,
+                                sideDepthFt: Math.min(
+                                  dimensions.riser.sideDepthFt,
+                                  Math.max(0.1, depthFt - nextBackChamfer - 0.1),
+                                ),
                               },
-                            })
-                          }
+                            });
+                          }}
+                        />
+                        <ImperialInput
+                          label="Back Chamfer"
+                          valueFeet={dimensions.riser.backChamferFt ?? 0}
+                          minFeet={0}
+                          maxFeet={Math.max(0, dimensions.riser.depthFt - 0.3)}
+                          onChange={(backChamferFt) => {
+                            const clampedChamfer = Math.min(
+                              backChamferFt,
+                              Math.max(0, dimensions.riser.depthFt - 0.3),
+                            );
+                            onUpdateDimensions({
+                              ...dimensions,
+                              riser: {
+                                ...dimensions.riser,
+                                backChamferFt: clampedChamfer,
+                                sideDepthFt: Math.min(
+                                  dimensions.riser.sideDepthFt,
+                                  Math.max(0.1, dimensions.riser.depthFt - clampedChamfer - 0.1),
+                                ),
+                              },
+                            });
+                          }}
                         />
                         <ImperialInput
                           label="Straight Side"
                           valueFeet={dimensions.riser.sideDepthFt}
-                          minFeet={0.25}
-                          maxFeet={Math.max(0.5, dimensions.riser.depthFt - 0.25)}
+                          minFeet={0.1}
+                          maxFeet={Math.max(
+                            0.2,
+                            dimensions.riser.depthFt - (dimensions.riser.backChamferFt ?? 0) - 0.1,
+                          )}
                           onChange={(sideDepthFt) =>
                             onUpdateDimensions({
                               ...dimensions,
                               riser: {
                                 ...dimensions.riser,
-                                sideDepthFt: Math.min(sideDepthFt, dimensions.riser.depthFt - 0.25),
+                                sideDepthFt: Math.min(
+                                  sideDepthFt,
+                                  Math.max(
+                                    0.1,
+                                    dimensions.riser.depthFt - (dimensions.riser.backChamferFt ?? 0) - 0.1,
+                                  ),
+                                ),
                               },
                             })
                           }
@@ -742,16 +857,24 @@ export const ControlDock: React.FC<ControlDockProps> = ({
                         <button
                           type="button"
                           onClick={() => {
+                            const backWidthRatio =
+                              (dimensions.main.backWidthFt ?? dimensions.main.widthFt) /
+                              Math.max(1, dimensions.main.widthFt);
                             const widthRatio =
                               dimensions.main.frontWidthFt / Math.max(1, dimensions.main.widthFt);
+                            const backChamferRatio =
+                              (dimensions.main.backChamferFt ?? 0) /
+                              Math.max(1, dimensions.main.depthFt);
                             const sideRatio =
                               dimensions.main.sideDepthFt / Math.max(1, dimensions.main.depthFt);
                             onUpdateDimensions({
                               ...dimensions,
                               riser: {
                                 ...dimensions.riser,
+                                backWidthFt: Math.max(1, dimensions.riser.widthFt * backWidthRatio),
                                 frontWidthFt: Math.max(1, dimensions.riser.widthFt * widthRatio),
-                                sideDepthFt: Math.max(0.5, dimensions.riser.depthFt * sideRatio),
+                                backChamferFt: Math.max(0, dimensions.riser.depthFt * backChamferRatio),
+                                sideDepthFt: Math.max(0.1, dimensions.riser.depthFt * sideRatio),
                               },
                             });
                           }}

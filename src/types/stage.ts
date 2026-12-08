@@ -1,19 +1,23 @@
 export type Vec3Tuple = [number, number, number];
 
 export interface MainStageDimensions {
-  widthFt: number; // Back / full width
+  widthFt: number; // Max / straight-side width
+  backWidthFt?: number; // Narrower flat back edge width (defaults to widthFt)
   frontWidthFt: number; // Narrower front lip width
   depthFt: number; // Total front-to-back depth
   sideDepthFt: number; // Length of straight side walls before chamfering inward
+  backChamferFt?: number; // Depth of back-corner angled chamfers (0 = square back)
   heightFt: number;
 }
 
 export interface RiserDimensions {
   enabled: boolean;
   widthFt: number;
+  backWidthFt?: number;
   frontWidthFt: number;
   depthFt: number;
   sideDepthFt: number;
+  backChamferFt?: number;
   heightFt: number;
   /** Distance from the rear edge of the main stage forward (+Z) in feet. 0 = flush with back edge. */
   backOffsetFt: number;
